@@ -103,7 +103,7 @@ Split: A owns the model and the Immutable pattern, B owns persistence and the ma
 - `VordefinierteBurger`: at least 4 (Cheeseburger, Bacon Burger, Veggie Burger, Chicken Burger) and a method `alle()`
 - Done when: tests for immutability and total price
 
-### [ ] T7 - Persistence (B) - depends on T6
+### [x] T7 - Persistence (B) - depends on T6
 - `BurgerRepository` interface (`Daten laden()`, `void speichern(Daten daten)`), `JsonBurgerRepository` as in CLAUDE.md section 6
 - Done when: tests with `@TempDir`: save + load gives the same data, missing file, corrupt file
 
