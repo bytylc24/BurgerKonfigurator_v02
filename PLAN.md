@@ -123,7 +123,7 @@ Split: A owns the model and the Immutable pattern, B owns persistence and the ma
 - Buttons: Als Vorlage bearbeiten, Favorit, Loeschen (confirmation), Bestellen; Historie tab
 - Done when: manual test, data still there after restart
 
-### [ ] T11 - Error handling and UX (B) - depends on T9, T10
+### [ ] T11 - Error handling and UX (B) - depends on T9, T1
 - One helper method for error dialogs, startup error (corrupt file) shown to the user
 - Buttons disabled when no row is selected, Enter triggers "Burger erstellen"
 - Done when: no exception reaches the console in normal use
