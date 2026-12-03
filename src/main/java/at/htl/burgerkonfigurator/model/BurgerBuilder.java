@@ -41,6 +41,17 @@ public class BurgerBuilder {
     }
 
     /**
+     * Legt fest, von welchem Burger der neue Burger abgeleitet ist.
+     *
+     * @param original der Burger, von dem abgeleitet wird
+     * @return dieser Builder
+     */
+    public BurgerBuilder abgeleitetVon(Burger original) {
+        this.basisId = original.id();
+        return this;
+    }
+
+    /**
      * Setzt den Namen.
      *
      * @param name der Name
