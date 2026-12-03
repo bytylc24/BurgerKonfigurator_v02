@@ -98,7 +98,7 @@ Split: A owns the model and the Immutable pattern, B owns persistence and the ma
 - `BurgerBuilder` with `von(Burger)` and `build()`
 - Done when: tests for valid burger, every validation rule, unmodifiable lists, original unchanged, new id + basisId, price and kcal
 
-### [ ] T6 - Bestellung, Daten, vordefinierte Burger (A) - depends on T5
+### [x] T6 - Bestellung, Daten, vordefinierte Burger (A) - depends on T5
 - Records `Bestellung` (`id`, `zeitpunkt`, `burger`, `gesamtpreis()` method) and `Daten` (`burger`, `favoriten`, `bestellungen`)
 - `VordefinierteBurger`: at least 4 (Cheeseburger, Bacon Burger, Veggie Burger, Chicken Burger) and a method `alle()`
 - Done when: tests for immutability and total price
