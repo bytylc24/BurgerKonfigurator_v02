@@ -6,8 +6,8 @@
 
 ## Neue und geaenderte Dateien
 
-- `src/main/java/at/htl/burgerkonfigurator/repository/JsonBurgerRepository.java` – liest und schreibt die JSON-Datei.
-- `src/test/java/at/htl/burgerkonfigurator/repository/JsonBurgerRepositoryTest.java` – prueft Speichern, fehlende und beschaedigte Dateien.
+- `src/main/java/at/htl/burgerkonfigurator/persistence/JsonBurgerRepository.java` – liest und schreibt die JSON-Datei.
+- `src/test/java/at/htl/burgerkonfigurator/persistence/JsonBurgerRepositoryTest.java` – prueft Speichern, fehlende und beschaedigte Dateien.
 - `PLAN.md` – markiert T7 als erledigt.
 
 ## Code erklaert
@@ -34,7 +34,7 @@ Im Projektordner ausfuehren:
 .\mvnw.cmd -q test
 ```
 
-Die drei Repository-Tests pruefen den Rundlauf aus Speichern und Laden, den ersten Start ohne Datei und die Sicherung einer beschaedigten JSON-Datei.
+Die sieben Repository-Tests pruefen den Rundlauf aus Speichern und Laden, den ersten Start ohne Datei und die Sicherung einer beschaedigten JSON-Datei.
 
 ## Moegliche Lehrerfragen
 

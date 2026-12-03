@@ -1,4 +1,4 @@
-package at.htl.burgerkonfigurator.repository;
+package at.htl.burgerkonfigurator.persistence;
 
 import at.htl.burgerkonfigurator.model.Bestellung;
 import at.htl.burgerkonfigurator.model.Burger;
@@ -63,6 +63,53 @@ class JsonBurgerRepositoryTest {
         assertFalse(Files.exists(datei));
         assertEquals("{ kaputtes JSON", Files.readString(sicherung));
         assertEquals(4, daten.burger().size());
+        assertTrue(repository.fehlerBeimLaden().isPresent());
+    }
+
+    @Test
+    void abgeleiteterBurgerBehaeltBasisId() {
+        Path datei = temporaererOrdner.resolve("daten.json");
+        Burger original = VordefinierteBurger.cheeseburger();
+        Burger abgeleitet = original.mitExtra(at.htl.burgerkonfigurator.model.Extra.BACON);
+        JsonBurgerRepository repository = new JsonBurgerRepository(datei);
+
+        repository.speichern(new Daten(List.of(original, abgeleitet), Set.of(), List.of()));
+        Daten geladen = repository.laden();
+
+        assertEquals(original.id(), geladen.burger().get(1).basisId());
+        assertEquals(abgeleitet, geladen.burger().get(1));
+    }
+
+    @Test
+    void speichernLaesstKeineTempDateiZurueck() throws IOException {
+        Path datei = temporaererOrdner.resolve("daten.json");
+        new JsonBurgerRepository(datei).speichern(new Daten(null, null, null));
+
+        assertTrue(Files.exists(datei));
+        assertFalse(Files.exists(temporaererOrdner.resolve("daten.json.tmp")));
+    }
+
+    @Test
+    void speichernLegtFehlendenOrdnerAn() {
+        Path datei = temporaererOrdner.resolve("neu").resolve("daten.json");
+        new JsonBurgerRepository(datei).speichern(new Daten(null, null, null));
+
+        assertTrue(Files.exists(datei));
+    }
+
+    @Test
+    void gueltigesJsonMitUngueltigemBurgerGiltAlsDefekt() throws IOException {
+        Path datei = temporaererOrdner.resolve("daten.json");
+        Burger burger = VordefinierteBurger.cheeseburger();
+        JsonBurgerRepository repository = new JsonBurgerRepository(datei);
+        repository.speichern(new Daten(List.of(burger), Set.of(), List.of()));
+        // Name leer machen: das ist gueltiges JSON, aber kein gueltiger Burger
+        Files.writeString(datei, Files.readString(datei).replace("\"Cheeseburger\"", "\"\""));
+
+        Daten daten = repository.laden();
+
+        assertEquals(4, daten.burger().size());
+        assertTrue(Files.exists(temporaererOrdner.resolve("daten.json.defekt")));
         assertTrue(repository.fehlerBeimLaden().isPresent());
     }
 }
