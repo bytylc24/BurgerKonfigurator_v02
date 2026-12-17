@@ -1,11 +1,9 @@
 package at.htl.burgerkonfigurator.service;
 
-import at.htl.burgerkonfigurator.exception.ValidationException;
 import at.htl.burgerkonfigurator.model.Bestellung;
 import at.htl.burgerkonfigurator.model.Burger;
-import at.htl.burgerkonfigurator.model.BurgerBuilder;
 import at.htl.burgerkonfigurator.model.Daten;
-import at.htl.burgerkonfigurator.persistence.BurgerRepository;
+import at.htl.burgerkonfigurator.persistence.JsonBurgerRepository;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -21,7 +19,7 @@ import java.util.UUID;
  */
 public class BurgerService {
 
-    private final BurgerRepository repository;
+    private final JsonBurgerRepository repository;
     private Daten daten;
 
     /**
@@ -29,7 +27,7 @@ public class BurgerService {
      *
      * @param repository Speicher fuer die Daten
      */
-    public BurgerService(BurgerRepository repository) {
+    public BurgerService(JsonBurgerRepository repository) {
         this.repository = repository;
         this.daten = repository.laden();
     }
@@ -44,31 +42,14 @@ public class BurgerService {
     }
 
     /**
-     * Erstellt einen neuen Burger und speichert ihn.
+     * Speichert einen neuen Burger (ganz neu oder mit {@code abgeleitet} erzeugt).
      *
-     * @param builder die gewaehlten Zutaten
-     * @return der neue Burger
-     * @throws ValidationException wenn die Eingaben ungueltig sind
+     * @param burger der neue Burger
      */
-    public Burger erstelle(BurgerBuilder builder) {
-        Burger neu = builder.build();
-        List<Burger> burger = new ArrayList<>(daten.burger());
-        burger.add(neu);
-        speichere(new Daten(burger, daten.favoriten(), daten.bestellungen()));
-        return neu;
-    }
-
-    /**
-     * Erstellt einen neuen Burger, der von einem bestehenden abgeleitet ist.
-     * Der Original-Burger bleibt unveraendert.
-     *
-     * @param original  der Burger, von dem abgeleitet wird
-     * @param geaendert die geaenderten Zutaten
-     * @return der neue, abgeleitete Burger
-     * @throws ValidationException wenn die Eingaben ungueltig sind
-     */
-    public Burger leiteAb(Burger original, BurgerBuilder geaendert) {
-        return erstelle(geaendert.abgeleitetVon(original));
+    public void speichereBurger(Burger burger) {
+        List<Burger> liste = new ArrayList<>(daten.burger());
+        liste.add(burger);
+        speichere(new Daten(liste, daten.favoriten(), daten.bestellungen()));
     }
 
     /**
@@ -76,26 +57,22 @@ public class BurgerService {
      * Alte Bestellungen bleiben unveraendert.
      *
      * @param id id des Burgers
-     * @throws ValidationException wenn es den Burger nicht gibt
      */
     public void loesche(UUID id) {
-        pruefeVorhanden(id);
-        List<Burger> burger = daten.burger().stream()
+        List<Burger> liste = daten.burger().stream()
                 .filter(b -> !b.id().equals(id))
                 .toList();
         Set<UUID> favoriten = new HashSet<>(daten.favoriten());
         favoriten.remove(id);
-        speichere(new Daten(burger, favoriten, daten.bestellungen()));
+        speichere(new Daten(liste, favoriten, daten.bestellungen()));
     }
 
     /**
      * Schaltet Favorit an oder aus.
      *
      * @param id id des Burgers
-     * @throws ValidationException wenn es den Burger nicht gibt
      */
     public void toggleFavorit(UUID id) {
-        pruefeVorhanden(id);
         Set<UUID> favoriten = new HashSet<>(daten.favoriten());
         if (!favoriten.remove(id)) {
             favoriten.add(id);
@@ -118,13 +95,12 @@ public class BurgerService {
      *
      * @param burger die bestellten Burger (mindestens einer)
      * @return die neue Bestellung
-     * @throws ValidationException wenn die Liste leer ist
      */
     public Bestellung bestelle(List<Burger> burger) {
-        Bestellung bestellung = new Bestellung(null, null, burger);
-        List<Bestellung> bestellungen = new ArrayList<>(daten.bestellungen());
-        bestellungen.add(bestellung);
-        speichere(new Daten(daten.burger(), daten.favoriten(), bestellungen));
+        Bestellung bestellung = Bestellung.neu(burger);
+        List<Bestellung> liste = new ArrayList<>(daten.bestellungen());
+        liste.add(bestellung);
+        speichere(new Daten(daten.burger(), daten.favoriten(), liste));
         return bestellung;
     }
 
@@ -143,13 +119,5 @@ public class BurgerService {
     private void speichere(Daten neu) {
         repository.speichern(neu);
         daten = neu;
-    }
-
-    /** Wirft eine Exception, wenn es keinen Burger mit dieser id gibt. */
-    private void pruefeVorhanden(UUID id) {
-        boolean vorhanden = daten.burger().stream().anyMatch(b -> b.id().equals(id));
-        if (!vorhanden) {
-            throw new ValidationException("Dieser Burger existiert nicht mehr.");
-        }
     }
 }

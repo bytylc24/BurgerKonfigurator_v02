@@ -1,6 +1,6 @@
 package at.htl.burgerkonfigurator.model;
 
-import at.htl.burgerkonfigurator.exception.ValidationException;
+import at.htl.burgerkonfigurator.exception.BurgerException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -19,15 +19,13 @@ class BurgerTest {
 
     /** Ein gueltiger Burger: Weizen, Rind, Cheddar, Ketchup, Salat, Bacon. */
     private Burger cheeseBacon() {
-        return new BurgerBuilder()
-                .name("Cheese Bacon")
-                .brot(Brot.WEIZEN)
-                .patty(Patty.RIND)
-                .kaese(Kaese.CHEDDAR)
-                .sauce(Sauce.KETCHUP)
-                .gemuese(List.of(Gemuese.SALAT))
-                .extras(List.of(Extra.BACON))
-                .build();
+        return Burger.neu("Cheese Bacon", Brot.WEIZEN, Patty.RIND, Kaese.CHEDDAR, Sauce.KETCHUP,
+                List.of(Gemuese.SALAT), List.of(Extra.BACON));
+    }
+
+    /** Ein Burger mit nur dem Namen veraendert. */
+    private Burger mitName(String name) {
+        return Burger.neu(name, Brot.WEIZEN, Patty.RIND, Kaese.KEIN, Sauce.KEINE, List.of(), List.of());
     }
 
     @Test
@@ -48,61 +46,41 @@ class BurgerTest {
     }
 
     @Test
-    void ohneBrotIstUngueltig() {
-        BurgerBuilder builder = BurgerBuilder.von(cheeseBacon()).brot(null);
-        assertThrows(ValidationException.class, builder::build);
-    }
-
-    @Test
-    void ohnePattyIstUngueltig() {
-        BurgerBuilder builder = BurgerBuilder.von(cheeseBacon()).patty(null);
-        assertThrows(ValidationException.class, builder::build);
+    void ohneBrotOderPattyIstUngueltig() {
+        assertThrows(BurgerException.class, () -> Burger.neu("X", null, Patty.RIND, Kaese.KEIN,
+                Sauce.KEINE, List.of(), List.of()));
+        assertThrows(BurgerException.class, () -> Burger.neu("X", Brot.WEIZEN, null, Kaese.KEIN,
+                Sauce.KEINE, List.of(), List.of()));
     }
 
     @Test
     void leererNameIstUngueltig() {
-        assertThrows(ValidationException.class, () -> cheeseBacon().mitName("   "));
-        assertThrows(ValidationException.class, () -> cheeseBacon().mitName(null));
+        assertThrows(BurgerException.class, () -> mitName("   "));
+        assertThrows(BurgerException.class, () -> mitName(null));
     }
 
     @Test
     void zuLangerNameIstUngueltig() {
-        assertThrows(ValidationException.class, () -> cheeseBacon().mitName("x".repeat(41)));
-        assertEquals(40, cheeseBacon().mitName("x".repeat(40)).name().length());
+        assertThrows(BurgerException.class, () -> mitName("x".repeat(41)));
+        assertEquals(40, mitName("x".repeat(40)).name().length());
     }
 
     @Test
     void doppeltesGemueseIstUngueltig() {
-        assertThrows(ValidationException.class, () -> cheeseBacon().mitGemuese(Gemuese.SALAT));
+        assertThrows(BurgerException.class, () -> Burger.neu("X", Brot.WEIZEN, Patty.RIND, Kaese.KEIN,
+                Sauce.KEINE, List.of(Gemuese.SALAT, Gemuese.SALAT), List.of()));
     }
 
     @Test
-    void doppeltesExtraIstUngueltig() {
-        assertThrows(ValidationException.class, () -> cheeseBacon().mitExtra(Extra.BACON));
-    }
-
-    @Test
-    void mehrAlsFuenfGemueseIstUngueltig() {
-        List<Gemuese> sechs = new ArrayList<>(List.of(Gemuese.values()));
-        sechs.add(Gemuese.SALAT);
-        BurgerBuilder builder = BurgerBuilder.von(cheeseBacon()).gemuese(sechs);
-        assertThrows(ValidationException.class, builder::build);
-    }
-
-    @Test
-    void mehrAlsFuenfExtrasIstUngueltig() {
-        List<Extra> sechs = new ArrayList<>(List.of(Extra.values()));
-        sechs.add(Extra.BACON);
-        sechs.add(Extra.AVOCADO);
-        BurgerBuilder builder = BurgerBuilder.von(cheeseBacon()).extras(sechs);
-        assertThrows(ValidationException.class, builder::build);
-    }
-
-    @Test
-    void ohneKaeseUndSauceWirdKeinUndKeine() {
-        Burger b = BurgerBuilder.von(cheeseBacon()).kaese(null).sauce(null).build();
-        assertEquals(Kaese.KEIN, b.kaese());
-        assertEquals(Sauce.KEINE, b.sauce());
+    void mehrAlsFuenfGemueseUndExtrasSindUngueltig() {
+        List<Gemuese> sechsGemuese = new ArrayList<>(List.of(Gemuese.values()));
+        sechsGemuese.add(Gemuese.SALAT);
+        assertThrows(BurgerException.class, () -> Burger.neu("X", Brot.WEIZEN, Patty.RIND, Kaese.KEIN,
+                Sauce.KEINE, sechsGemuese, List.of()));
+        List<Extra> sechsExtras = new ArrayList<>(List.of(Extra.values()));
+        sechsExtras.add(Extra.BACON);
+        assertThrows(BurgerException.class, () -> Burger.neu("X", Brot.WEIZEN, Patty.RIND, Kaese.KEIN,
+                Sauce.KEINE, List.of(), sechsExtras));
     }
 
     @Test
@@ -115,38 +93,21 @@ class BurgerTest {
     @Test
     void aenderungDerUrsprungslisteAendertBurgerNicht() {
         List<Gemuese> liste = new ArrayList<>(List.of(Gemuese.SALAT));
-        Burger b = new Burger(null, null, "Test", Brot.WEIZEN, Patty.RIND, null, null, liste, null, null);
+        Burger b = Burger.neu("Test", Brot.WEIZEN, Patty.RIND, Kaese.KEIN, Sauce.KEINE, liste, List.of());
         liste.add(Gemuese.TOMATE);
         assertEquals(List.of(Gemuese.SALAT), b.gemuese());
     }
 
     @Test
-    void mitGemueseLaesstOriginalUnveraendert() {
+    void abgeleitetLaesstOriginalUnveraendert() {
         Burger a = cheeseBacon();
-        Burger b = a.mitGemuese(Gemuese.ZWIEBEL);
+        Burger b = a.abgeleitet("Cheese Bacon Zwiebel", a.brot(), a.patty(), a.kaese(), a.sauce(),
+                List.of(Gemuese.SALAT, Gemuese.ZWIEBEL), a.extras());
 
         assertEquals(List.of(Gemuese.SALAT), a.gemuese());
+        assertEquals("Cheese Bacon", a.name());
         assertEquals(List.of(Gemuese.SALAT, Gemuese.ZWIEBEL), b.gemuese());
         assertNotEquals(a.id(), b.id());
         assertEquals(a.id(), b.basisId());
-    }
-
-    @Test
-    void ohneExtraLaesstOriginalUnveraendert() {
-        Burger a = cheeseBacon();
-        Burger b = a.ohneExtra(Extra.BACON);
-
-        assertEquals(List.of(Extra.BACON), a.extras());
-        assertEquals(List.of(), b.extras());
-        assertEquals(a.id(), b.basisId());
-    }
-
-    @Test
-    void ohneGemueseUndMitExtraUndMitName() {
-        Burger a = cheeseBacon();
-        assertEquals(List.of(), a.ohneGemuese(Gemuese.SALAT).gemuese());
-        assertEquals(List.of(Extra.BACON, Extra.SPIEGELEI), a.mitExtra(Extra.SPIEGELEI).extras());
-        assertEquals("Neu", a.mitName("Neu").name());
-        assertEquals("Cheese Bacon", a.name());
     }
 }

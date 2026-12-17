@@ -1,7 +1,8 @@
 package at.htl.burgerkonfigurator.exception;
 
 /**
- * Oberklasse aller eigenen Fehler im Burger-Konfigurator.
+ * Der einzige eigene Fehler der Anwendung. Die Meldung ist auf Deutsch und
+ * wird dem Benutzer direkt angezeigt (zum Beispiel "Bitte einen Namen eingeben.").
  * Ist eine RuntimeException, darum muss man sie nicht mit "throws" angeben.
  */
 public class BurgerException extends RuntimeException {
@@ -16,10 +17,10 @@ public class BurgerException extends RuntimeException {
     }
 
     /**
-     * Erstellt einen Fehler mit einer Meldung und der urspruenglichen Ursache.
+     * Erstellt einen Fehler mit Meldung und urspruenglicher Ursache (zum Beispiel einer IOException).
      *
      * @param message Fehlermeldung auf Deutsch
-     * @param cause   der urspruengliche Fehler (z. B. eine IOException)
+     * @param cause   der urspruengliche Fehler
      */
     public BurgerException(String message, Throwable cause) {
         super(message, cause);

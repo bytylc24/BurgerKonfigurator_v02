@@ -1,6 +1,6 @@
 package at.htl.burgerkonfigurator.model;
 
-import at.htl.burgerkonfigurator.exception.ValidationException;
+import at.htl.burgerkonfigurator.exception.BurgerException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -17,19 +17,24 @@ import java.util.UUID;
 public record Bestellung(UUID id, LocalDateTime zeitpunkt, List<Burger> burger) {
 
     /**
-     * Kompakter Konstruktor: setzt Standardwerte, prueft die Burger und kopiert die Liste.
+     * Kompakter Konstruktor: prueft, dass es Burger gibt, und kopiert die Liste.
      */
     public Bestellung {
-        if (id == null) {
-            id = UUID.randomUUID();
-        }
-        if (zeitpunkt == null) {
-            zeitpunkt = LocalDateTime.now();
-        }
-        if (burger == null || burger.isEmpty()) {
-            throw new ValidationException("Eine Bestellung braucht mindestens einen Burger.");
+        if (burger.isEmpty()) {
+            throw new BurgerException("Eine Bestellung braucht mindestens einen Burger.");
         }
         burger = List.copyOf(burger);
+    }
+
+    /**
+     * Erstellt eine neue Bestellung mit neuer id und aktueller Zeit.
+     *
+     * @param burger die bestellten Burger
+     * @return die neue Bestellung
+     * @throws BurgerException wenn die Liste leer ist
+     */
+    public static Bestellung neu(List<Burger> burger) {
+        return new Bestellung(UUID.randomUUID(), LocalDateTime.now(), burger);
     }
 
     /**

@@ -1,45 +1,22 @@
-# T7 – JSON-Speicherung
+# T7 – Speichern in einer JSON-Datei
 
 ## Was wurde gemacht
+`JsonBurgerRepository` speichert das `Daten`-Objekt als JSON-Datei und lädt es wieder. So bleiben die Daten nach einem Neustart erhalten.
 
-`JsonBurgerRepository` speichert den unveraenderlichen Datensatz der Anwendung als JSON-Datei. Beim ersten Start werden die vier vordefinierten Burger geliefert. Ist die Datei beschaedigt, wird sie als `daten.json.defekt` gesichert und die Startdaten werden geladen; der gespeicherte Fehler kann fuer eine Meldung beim Programmstart abgefragt werden.
+## Neue und geänderte Dateien
+- `persistence/JsonBurgerRepository.java`: `laden()` und `speichern(Daten)`.
+- `JsonBurgerRepositoryTest.java`: Tests mit einem Temp-Ordner (`@TempDir`).
 
-## Neue und geaenderte Dateien
-
-- `src/main/java/at/htl/burgerkonfigurator/persistence/JsonBurgerRepository.java` – liest und schreibt die JSON-Datei.
-- `src/test/java/at/htl/burgerkonfigurator/persistence/JsonBurgerRepositoryTest.java` – prueft Speichern, fehlende und beschaedigte Dateien.
-- `PLAN.md` – markiert T7 als erledigt.
-
-## Code erklaert
-
-Der normale Konstruktor verwendet `~/.burger-konfigurator/daten.json`. Der zweite Konstruktor nimmt einen Dateipfad entgegen. Dadurch koennen die Tests ihre Datei in einem eigenen temporaeren Ordner ablegen.
-
-`ObjectMapper` wandelt Java-Objekte in JSON um und wieder zurueck. Das `JavaTimeModule` ergaenzt Jackson um die Unterstuetzung fuer `LocalDateTime`, das in einer Bestellung vorkommt.
-
-Beim Speichern wird zuerst mit `Files.createTempFile` eine temporaere Datei im gleichen Ordner angelegt. Jackson schreibt die Daten dorthin. Danach ersetzt `Files.move` die eigentliche JSON-Datei. Bei einem Schreibfehler wird eine `PersistenceException` mit dem urspruenglichen Fehler als Ursache geworfen. Die temporaere Datei wird anschliessend aufgeraeumt.
-
-Beim Laden wird eine fehlende Datei als erster Programmstart behandelt. Bei ungueltigem JSON wird die Datei umbenannt und das Repository liefert die Startdaten. `fehlerBeimLaden()` gibt in diesem Fall ein `Optional` mit einer deutschen Fehlermeldung zurueck; ohne Fehler ist es leer.
-
-Die Tests verwenden `@TempDir`, damit sie keine Datei im normalen Benutzerordner anlegen. Im Speichertest wird `Daten` als Record mit `assertEquals` verglichen. Die Tests fuer die fehlende Datei vergleichen mit Streams nur die Burgernamen: `map(Burger::name)` ruft fuer jeden Burger die Methode `name()` auf, und `toList()` sammelt die Ergebnisse in einer Liste. Im Test selbst kommt keine Lambda-Funktion vor.
-
-## Bezug zum Immutable Pattern
-
-Das Repository schreibt `Daten` direkt und braucht keine veraenderliche Kopie der Burger. `Daten`, `Burger` und `Bestellung` bleiben Records; ihre Konstruktoren kopieren die enthaltenen Listen und Mengen. Jackson rekonstruiert dieselben Records beim Laden.
+## Code erklärt
+- Datei: `<user.home>/.burger-konfigurator/daten.json`. Für Tests gibt es einen zweiten Konstruktor mit eigenem Pfad.
+- **Jackson** (`ObjectMapper`) liest und schreibt Records direkt, ohne Hilfsklassen. `JavaTimeModule` brauchen wir für `LocalDateTime`, `WRITE_DATES_AS_TIMESTAMPS` aus sorgt für ein lesbares Datum.
+- `laden()`: Wenn das Lesen scheitert (Datei fehlt oder ist kaputt), kommen die vier vordefinierten Burger. Auch ein ungültiger Burger in der Datei (zum Beispiel leerer Name) landet hier, weil der Record-Konstruktor prüft.
+- `speichern()`: legt den Ordner an und schreibt die Datei. Bei einem Fehler: `BurgerException` mit deutscher Meldung.
+- `module-info.java` öffnet `model` für Jackson, sonst darf Jackson die Records nicht lesen.
 
 ## So testest du es
+`mvnw.cmd -q clean test`. In der App: Burger erstellen, App schließen, neu starten, der Burger ist noch da.
 
-Im Projektordner ausfuehren:
-
-```powershell
-.\mvnw.cmd -q test
-```
-
-Die sieben Repository-Tests pruefen den Rundlauf aus Speichern und Laden, den ersten Start ohne Datei und die Sicherung einer beschaedigten JSON-Datei.
-
-## Moegliche Lehrerfragen
-
-1. **Warum schreibt das Programm zuerst eine temporaere Datei?** – So wird die bisherige Datei erst ersetzt, wenn die neuen Daten fertig geschrieben wurden.
-2. **Was passiert beim ersten Programmstart?** – Wenn die Datei fehlt, werden vier vordefinierte Burger als Startdaten geliefert.
-3. **Was passiert mit ungueltigem JSON?** – Die Datei wird in `daten.json.defekt` umbenannt und die Startdaten werden geladen.
-4. **Warum gibt es einen Konstruktor mit Dateipfad?** – Die Tests koennen ihre Dateien damit im `@TempDir` ablegen, ohne das echte Benutzerverzeichnis zu verwenden.
-5. **Wozu dient `JavaTimeModule`?** – Es ermoeglicht Jackson, `LocalDateTime` aus Bestellungen als JSON zu speichern und wieder zu laden.
+## Mögliche Lehrerfragen
+- **Wozu die Trennung in ein Repository?** Nur diese Klasse kennt die Datei. Der Rest der App nicht.
+- **Was, wenn die Datei kaputt ist?** Die App startet mit den Standard-Burgern.

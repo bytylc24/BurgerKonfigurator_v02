@@ -62,7 +62,7 @@ stage.setScene(new Scene(root, BREITE, HOEHE));
 ```css
 .error-label { -fx-text-fill: #c0392b; }
 ```
-Am Anfang leer. In T9 schreibt der Controller die Meldung der `ValidationException` hinein, sie erscheint rot unter dem Formular.
+Am Anfang leer. In T9 schreibt der Controller die Meldung der `BurgerException` hinein, sie erscheint rot unter dem Formular.
 
 ### Platzhalter
 

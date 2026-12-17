@@ -1,6 +1,6 @@
 package at.htl.burgerkonfigurator.model;
 
-import at.htl.burgerkonfigurator.exception.ValidationException;
+import at.htl.burgerkonfigurator.exception.BurgerException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -11,7 +11,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,67 +21,50 @@ class BestellungDatenTest {
 
     @Test
     void gesamtpreisIstSummeAllerBurger() {
-        Burger a = VordefinierteBurger.cheeseburger();
-        Burger b = VordefinierteBurger.veggieBurger();
-        Bestellung bestellung = new Bestellung(null, null, List.of(a, b));
-        assertEquals(a.preis().add(b.preis()), bestellung.gesamtpreis());
+        List<Burger> alle = VordefinierteBurger.alle();
+        Bestellung bestellung = Bestellung.neu(List.of(alle.get(0), alle.get(2)));
+        assertEquals(alle.get(0).preis().add(alle.get(2).preis()), bestellung.gesamtpreis());
     }
 
     @Test
     void leereBestellungIstUngueltig() {
-        assertThrows(ValidationException.class, () -> new Bestellung(null, null, List.of()));
-        assertThrows(ValidationException.class, () -> new Bestellung(null, null, null));
-    }
-
-    @Test
-    void bestellungHatStandardIdUndZeitpunkt() {
-        Bestellung bestellung = new Bestellung(null, null, List.of(VordefinierteBurger.cheeseburger()));
-        assertNotNull(bestellung.id());
-        assertNotNull(bestellung.zeitpunkt());
+        assertThrows(BurgerException.class, () -> Bestellung.neu(List.of()));
     }
 
     @Test
     void bestellungListeIstUnveraenderlich() {
-        Bestellung bestellung = new Bestellung(null, null, List.of(VordefinierteBurger.cheeseburger()));
-        Burger extra = VordefinierteBurger.baconBurger();
+        List<Burger> alle = VordefinierteBurger.alle();
+        Bestellung bestellung = Bestellung.neu(List.of(alle.get(0)));
         List<Burger> liste = bestellung.burger();
-        assertThrows(UnsupportedOperationException.class, () -> liste.add(extra));
+        Burger anderer = alle.get(1);
+        assertThrows(UnsupportedOperationException.class, () -> liste.add(anderer));
     }
 
     @Test
     void aenderungDerUrsprungslisteAendertBestellungNicht() {
-        List<Burger> liste = new ArrayList<>(List.of(VordefinierteBurger.cheeseburger()));
-        Bestellung bestellung = new Bestellung(null, null, liste);
-        liste.add(VordefinierteBurger.baconBurger());
+        List<Burger> alle = VordefinierteBurger.alle();
+        List<Burger> liste = new ArrayList<>(List.of(alle.get(0)));
+        Bestellung bestellung = Bestellung.neu(liste);
+        liste.add(alle.get(1));
         assertEquals(1, bestellung.burger().size());
     }
 
     @Test
     void datenSammlungenSindUnveraenderlich() {
         Daten daten = new Daten(VordefinierteBurger.alle(), Set.of(), List.of());
-        Burger burger = VordefinierteBurger.cheeseburger();
-        Set<UUID> favoriten = daten.favoriten();
-        List<Bestellung> bestellungen = daten.bestellungen();
+        Burger burger = VordefinierteBurger.alle().get(0);
         List<Burger> burgerListe = daten.burger();
+        Set<UUID> favoriten = daten.favoriten();
         assertThrows(UnsupportedOperationException.class, () -> burgerListe.add(burger));
         assertThrows(UnsupportedOperationException.class, () -> favoriten.add(UUID.randomUUID()));
-        assertThrows(UnsupportedOperationException.class, () -> bestellungen.clear());
     }
 
     @Test
     void aenderungDerUrsprungssammlungAendertDatenNicht() {
         Set<UUID> favoriten = new HashSet<>();
-        Daten daten = new Daten(null, favoriten, null);
+        Daten daten = new Daten(List.of(), favoriten, List.of());
         favoriten.add(UUID.randomUUID());
         assertTrue(daten.favoriten().isEmpty());
-    }
-
-    @Test
-    void nullWirdZuLeerenSammlungen() {
-        Daten daten = new Daten(null, null, null);
-        assertTrue(daten.burger().isEmpty());
-        assertTrue(daten.favoriten().isEmpty());
-        assertTrue(daten.bestellungen().isEmpty());
     }
 
     @Test

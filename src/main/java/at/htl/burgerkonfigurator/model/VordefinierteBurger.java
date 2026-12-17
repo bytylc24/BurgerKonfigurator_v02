@@ -11,77 +11,19 @@ public final class VordefinierteBurger {
     }
 
     /**
-     * Erstellt den Cheeseburger.
+     * Liefert die vier vordefinierten Burger (jedes Mal neue Objekte mit neuen ids).
      *
-     * @return neuer Burger
-     */
-    public static Burger cheeseburger() {
-        return new BurgerBuilder()
-                .name("Cheeseburger")
-                .brot(Brot.WEIZEN)
-                .patty(Patty.RIND)
-                .kaese(Kaese.CHEDDAR)
-                .sauce(Sauce.KETCHUP)
-                .gemuese(List.of(Gemuese.SALAT, Gemuese.TOMATE))
-                .build();
-    }
-
-    /**
-     * Erstellt den Bacon Burger.
-     *
-     * @return neuer Burger
-     */
-    public static Burger baconBurger() {
-        return new BurgerBuilder()
-                .name("Bacon Burger")
-                .brot(Brot.BRIOCHE)
-                .patty(Patty.RIND)
-                .kaese(Kaese.CHEDDAR)
-                .sauce(Sauce.BBQ)
-                .gemuese(List.of(Gemuese.ZWIEBEL))
-                .extras(List.of(Extra.BACON, Extra.ROESTZWIEBELN))
-                .build();
-    }
-
-    /**
-     * Erstellt den Veggie Burger.
-     *
-     * @return neuer Burger
-     */
-    public static Burger veggieBurger() {
-        return new BurgerBuilder()
-                .name("Veggie Burger")
-                .brot(Brot.VOLLKORN)
-                .patty(Patty.VEGGIE)
-                .kaese(Kaese.GOUDA)
-                .sauce(Sauce.BURGERSAUCE)
-                .gemuese(List.of(Gemuese.SALAT, Gemuese.TOMATE, Gemuese.GURKE))
-                .extras(List.of(Extra.AVOCADO))
-                .build();
-    }
-
-    /**
-     * Erstellt den Chicken Burger.
-     *
-     * @return neuer Burger
-     */
-    public static Burger chickenBurger() {
-        return new BurgerBuilder()
-                .name("Chicken Burger")
-                .brot(Brot.WEIZEN)
-                .patty(Patty.HUHN)
-                .kaese(Kaese.EMMENTALER)
-                .sauce(Sauce.MAYONNAISE)
-                .gemuese(List.of(Gemuese.SALAT, Gemuese.GURKE))
-                .build();
-    }
-
-    /**
-     * Liefert alle vordefinierten Burger.
-     *
-     * @return unveraenderliche Liste mit 4 neuen Burgern
+     * @return unveraenderliche Liste mit 4 Burgern
      */
     public static List<Burger> alle() {
-        return List.of(cheeseburger(), baconBurger(), veggieBurger(), chickenBurger());
+        return List.of(
+                Burger.neu("Cheeseburger", Brot.WEIZEN, Patty.RIND, Kaese.CHEDDAR, Sauce.KETCHUP,
+                        List.of(Gemuese.SALAT, Gemuese.TOMATE), List.of()),
+                Burger.neu("Bacon Burger", Brot.BRIOCHE, Patty.RIND, Kaese.CHEDDAR, Sauce.BBQ,
+                        List.of(Gemuese.ZWIEBEL), List.of(Extra.BACON, Extra.ROESTZWIEBELN)),
+                Burger.neu("Veggie Burger", Brot.VOLLKORN, Patty.VEGGIE, Kaese.GOUDA, Sauce.BURGERSAUCE,
+                        List.of(Gemuese.SALAT, Gemuese.TOMATE, Gemuese.GURKE), List.of(Extra.AVOCADO)),
+                Burger.neu("Chicken Burger", Brot.WEIZEN, Patty.HUHN, Kaese.EMMENTALER, Sauce.MAYONNAISE,
+                        List.of(Gemuese.SALAT, Gemuese.GURKE), List.of()));
     }
 }

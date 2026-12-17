@@ -16,7 +16,7 @@ git checkout main
 git pull                      # vor dem Arbeiten: neuesten Stand holen
 # arbeiten, testen
 git add .
-git commit -m "feat: T5 Burger und BurgerBuilder"
+git commit -m "feat: T5 Burger"
 git push
 ```
 
@@ -60,7 +60,7 @@ Split: A owns the model and the Immutable pattern, B owns persistence and the ma
 |---|---|---|
 | 1 | T1 Setup | install tools, wait for T1, clone |
 | 2 | T2 Zutaten | T3 Exceptions, then T4 GUI layout |
-| 3 | T5 Burger + Builder | T4 continued |
+| 3 | T5 Burger | T4 continued |
 | 4 | T6 Bestellung, Daten, vordefinierte Burger | (wait for T6) |
 | 5 | T8 BurgerService | T7 Persistence |
 | 6 | T10 Meine Burger + Historie | T9 Konfigurator |
@@ -85,7 +85,7 @@ Split: A owns the model and the Immutable pattern, B owns persistence and the ma
 - Done when: test checks all values have price >= 0 and a name
 
 ### [x] T3 - Exceptions (B) - depends on T1
-- `BurgerException extends RuntimeException`, `ValidationException` and `PersistenceException extend BurgerException`
+- One class `BurgerException extends RuntimeException` (message in German). Simplified later: no `ValidationException` / `PersistenceException`.
 - Done when: compiles, small test
 
 ### [x] T4 - GUI layout, no logic (B) - depends on T1
@@ -93,9 +93,9 @@ Split: A owns the model and the Immutable pattern, B owns persistence and the ma
 - All controls from CLAUDE.md section 7, dummy values allowed
 - Done when: app shows all three tabs with all controls
 
-### [x] T5 - Burger record and BurgerBuilder (A) - depends on T2, T3
-- `Burger` as in CLAUDE.md section 5 (copied lists, validation, `mit...` / `ohne...`, `preis()`, `kalorien()`)
-- `BurgerBuilder` with `von(Burger)` and `build()`
+### [x] T5 - Burger record (A) - depends on T2, T3
+- `Burger` as in CLAUDE.md section 5 (copied lists, validation, `preis()`, `kalorien()`)
+- `Burger.neu(...)` and `burger.abgeleitet(...)` instead of a builder (simplified later).
 - Done when: tests for valid burger, every validation rule, unmodifiable lists, original unchanged, new id + basisId, price and kcal
 
 ### [x] T6 - Bestellung, Daten, vordefinierte Burger (A) - depends on T5
@@ -104,25 +104,18 @@ Split: A owns the model and the Immutable pattern, B owns persistence and the ma
 - Done when: tests for immutability and total price
 
 ### [x] T7 - Persistence (B) - depends on T6
-Package is `at.htl.burgerkonfigurator.persistence` (NOT `repository`; A already moved `BurgerRepository` and the empty `JsonBurgerRepository` there, so run `git pull` first).
-- `BurgerRepository` interface is done (A): `Daten laden()`, `void speichern(Daten daten)`.
-- `JsonBurgerRepository implements BurgerRepository` (CLAUDE.md section 6):
-  - Constructor `JsonBurgerRepository(Path datei)` (used by tests with `@TempDir`) and a second constructor without parameter that uses `<user.home>/.burger-konfigurator/daten.json`. Create the folder if missing.
-  - Jackson `ObjectMapper` with `JavaTimeModule` and `WRITE_DATES_AS_TIMESTAMPS` disabled (else `LocalDateTime` becomes a number array). `speichern` writes the `Daten` record.
-  - `speichern`: write to `daten.json.tmp` first, then `Files.move(tmp, datei, REPLACE_EXISTING)`.
-  - `laden` with missing file: return `new Daten(VordefinierteBurger.alle(), Set.of(), List.of())`.
-  - `laden` with corrupt file: rename it to `daten.json.defekt`, return the predefined burgers (same as missing file). The user must still get an error message later (T11), so remember that it was corrupt, e.g. a method `Optional<String> fehlerBeimLaden()`.
-  - Every `IOException` is wrapped in `PersistenceException` with a German message.
-- Check that Jackson can read the records: `Burger` has a compact constructor, `Daten` a `Set<UUID>`. The module-info already opens `model` to Jackson, and `persistence` must be able to use Jackson too.
-- Tests with `@TempDir` (`JsonBurgerRepositoryTest`): save + load gives equal `Daten` (including a derived burger with `basisId`, a favorite and an order), missing file gives 4 predefined burgers, corrupt file (write `{kaputt`) gives predefined burgers and `daten.json.defekt` exists, save leaves no `.tmp` file behind.
+Simplified: `JsonBurgerRepository` is a plain class (no interface), package `at.htl.burgerkonfigurator.persistence`.
+- Constructor `JsonBurgerRepository(Path datei)` (tests use `@TempDir`) and one without parameter for `<user.home>/.burger-konfigurator/daten.json`.
+- Jackson `ObjectMapper` with `JavaTimeModule`, `WRITE_DATES_AS_TIMESTAMPS` disabled. `speichern` creates the folder and writes the `Daten` record; an IOException becomes a `BurgerException`.
+- `laden`: file missing or unreadable or corrupt gives the 4 predefined burgers (no `.defekt` file, no temp file).
+- Tests (`JsonBurgerRepositoryTest`, `@TempDir`): save + load equal, missing file, corrupt file, invalid burger in JSON.
 - Done when: tests green, explanation `docs/erklaerungen/T07-persistence.md`, tick here.
 
 ### [x] T8 - BurgerService (A) - depends on T6
-- Done: `service/BurgerService.java` with `alleBurger()`, `erstelle(BurgerBuilder)`, `leiteAb(Burger, BurgerBuilder)`, `loesche(UUID)`, `toggleFavorit(UUID)`, `istFavorit(UUID)`, `bestelle(List<Burger>)`, `bestellungen()` (newest first)
-- The constructor `BurgerService(BurgerRepository)` loads the data once. Every change saves first and only then replaces the internal state, so a failed save leaves the state unchanged.
-- `loesche` also removes the favorite, old orders keep their burgers. Unknown id throws `ValidationException`.
-- New method `BurgerBuilder.abgeleitetVon(Burger)` (used by `leiteAb`).
-- Tests: `BurgerServiceTest` (13 tests, in-memory repository).
+- Done: `service/BurgerService.java` with `alleBurger()`, `speichereBurger(Burger)`, `loesche(UUID)`, `toggleFavorit(UUID)`, `istFavorit(UUID)`, `bestelle(List<Burger>)`, `bestellungen()` (newest first).
+- The constructor `BurgerService(JsonBurgerRepository)` loads the data once. Every change saves first and only then replaces the internal state, so a failed save leaves the state unchanged.
+- `loesche` also removes the favorite, old orders keep their burgers.
+- Tests: `BurgerServiceTest` (9 tests, JSON file in a temp folder).
 
 ### [ ] T9 - App wiring and Konfigurator controller (B) - depends on T4, T7, T8
 Wiring (do this first, A needs it for T10):
@@ -133,9 +126,9 @@ Wiring (do this first, A needs it for T10):
 
 Konfigurator (`KonfiguratorController`, ids from `konfigurator.fxml`):
 - `init(BurgerService)`: fill `brotBox`, `pattyBox`, `kaeseBox`, `sauceBox` with `X.values()` and select a default. Fill `gemueseBox` and `extrasBox` with one `CheckBox` per enum value (text = `bezeichnung()`).
-- Live price and kcal: on every change of a box or checkbox build a `BurgerBuilder` and show `preis` and `kcal` in `preisLabel` / `kcalLabel` (format `12,50 EUR`, money as `BigDecimal`). Without a name the builder would fail, so for the preview use the name "Vorschau" or compute from the zutaten directly.
-- `erstellenButton`: `service.erstelle(builder)`, catch `ValidationException` and show its message in red in `fehlerLabel`, on success clear the form and show a short confirmation.
-- `bearbeite(Burger vorlage)`: fills the form from `BurgerBuilder.von(vorlage)`, remembers the original; the next save calls `service.leiteAb(original, builder)` instead of `erstelle`. Button text becomes "Als neuen Burger speichern" while editing. After saving, leave edit mode.
+- Live price and kcal: on every change of a box or checkbox build a `Burger` with `Burger.neu("Vorschau", ...)` and show `preis` and `kcal` in `preisLabel` / `kcalLabel` (format `12,50 EUR`, money as `BigDecimal`). Without a name the builder would fail, so for the preview use the name "Vorschau" or compute from the zutaten directly.
+- `erstellenButton`: `service.speichereBurger(Burger.neu(...))`, catch `BurgerException` and show its message in red in `fehlerLabel`, on success clear the form and show a short confirmation.
+- `bearbeite(Burger vorlage)`: fills the form from `vorlage`, remembers the original; the next save calls `original.abgeleitet(...)` and then `service.speichereBurger(...)` instead of `Burger.neu(...)`. Button text becomes "Als neuen Burger speichern" while editing. After saving, leave edit mode.
 - Done when: manual test: create a burger, empty name shows red message, 6 vegetables shows message, edit as template creates a second burger and the original stays unchanged. Explanation `docs/erklaerungen/T09-...md`, tick here.
 
 ### [ ] T10 - Meine Burger and Bestellhistorie controllers (A) - depends on T8, T9 (T9 contains the wiring and `MeineBurgerController.init(service, callback)`)
@@ -143,13 +136,12 @@ Konfigurator (`KonfiguratorController`, ids from `konfigurator.fxml`):
 - `init(BurgerService, Consumer<Burger> vorlageCallback)`. Columns via `setCellValueFactory`: name, zutaten (all `bezeichnung()` joined with ", "), preis (`12,50 EUR`), kcal, favorit ("Ja"/"-" from `service.istFavorit`), abgeleitet von (name of the burger whose id is `basisId`, "-" for originals, "(gelöscht)" if the original no longer exists).
 - `nurFavoritenCheck` filters the list (`stream().filter(...)`). The table refreshes after every action.
 - `vorlageButton` calls the callback with the selected burger. `favoritButton` calls `toggleFavorit`. `loeschenButton` asks first with an `Alert` (CONFIRMATION), then `loesche`. `bestellenButton` calls `bestelle(List.of(selected))` (multiple selection is allowed: `SelectionMode.MULTIPLE`) and shows the total price.
-- `ValidationException` / `PersistenceException` are shown in an `Alert`, never as a stack trace.
+- `BurgerException` is shown in an `Alert`, never as a stack trace.
 `HistorieController` (ids from `historie.fxml`): columns datum (`dd.MM.yyyy HH:mm`), burger (names joined with ", "), gesamtpreis; data from `service.bestellungen()`. It must refresh when the tab is opened (e.g. `Tab.setOnSelectionChanged` or a `neuLaden()` method that `MainController` calls) and after an order.
 - Done when: manual test: favorite on/off, filter, delete with confirmation, order shows up in history (newest first), close and restart the app: burgers, favorites and orders are still there. Explanation `docs/erklaerungen/T10-...md`, tick here.
 
 ### [ ] T11 - Error handling and UX (B) - depends on T9, T10
 - One helper method for error dialogs (e.g. `controller/Dialoge.java` with `zeigeFehler(String)`), used by all controllers instead of their own `Alert` code.
-- Corrupt file at startup: `App` asks the repository (`fehlerBeimLaden()` from T7) and shows a dialog "Die Datei war beschädigt und wurde zu daten.json.defekt umbenannt. Die Standard-Burger wurden geladen."
 - "Meine Burger": the buttons Vorlage, Favorit, Loeschen, Bestellen are disabled while no row is selected (`disableProperty().bind(...)`).
 - Enter in `nameFeld` triggers "Burger erstellen".
 - Done when: no exception or stack trace reaches the console in normal use, and also not for: empty name, 41 characters, deleting while nothing is selected. Explanation `docs/erklaerungen/T11-...md`, tick here.

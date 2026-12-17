@@ -15,11 +15,11 @@ import java.util.UUID;
 public record Daten(List<Burger> burger, Set<UUID> favoriten, List<Bestellung> bestellungen) {
 
     /**
-     * Kompakter Konstruktor: null wird zu "leer", alle Sammlungen werden kopiert.
+     * Kompakter Konstruktor: kopiert alle Sammlungen.
      */
     public Daten {
-        burger = burger == null ? List.of() : List.copyOf(burger);
-        favoriten = favoriten == null ? Set.of() : Set.copyOf(favoriten);
-        bestellungen = bestellungen == null ? List.of() : List.copyOf(bestellungen);
+        burger = List.copyOf(burger);
+        favoriten = Set.copyOf(favoriten);
+        bestellungen = List.copyOf(bestellungen);
     }
 }

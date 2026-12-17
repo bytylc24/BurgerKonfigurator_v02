@@ -37,7 +37,7 @@ Use:
 - `List.of`, `List.copyOf`, `Set.copyOf`
 
 Avoid:
-- Unnecessary interfaces, abstract classes or inheritance (only `Zutat` and `BurgerRepository` are wanted)
+- Unnecessary interfaces, abstract classes or inheritance (only `Zutat` is wanted)
 - Extra design patterns, frameworks, reflection, threads, generics tricks
 - DTO layers or mapper classes (Jackson can read and write records directly)
 - Methods longer than about 30 lines, deeply nested code
@@ -69,19 +69,15 @@ at.htl.burgerkonfigurator
 │   ├── Zutat.java               interface: bezeichnung(), preis(), kalorien()
 │   ├── Brot, Patty, Kaese, Sauce, Gemuese, Extra    enums implementing Zutat
 │   ├── Burger.java              record (immutable)
-│   ├── BurgerBuilder.java       simple builder for the GUI
 │   ├── Bestellung.java          record (immutable)
 │   ├── Daten.java               record: burger, favoriten, bestellungen
-│   └── VordefinierteBurger.java static factory methods
+│   └── VordefinierteBurger.java static method alle()
 ├── service
 │   └── BurgerService.java       business logic, the only class controllers talk to
 ├── persistence
-│   ├── BurgerRepository.java    interface: laden(), speichern(Daten)
-│   └── JsonBurgerRepository.java
+│   └── JsonBurgerRepository.java   plain class, no interface
 ├── exception
-│   ├── BurgerException.java     extends RuntimeException
-│   ├── ValidationException.java
-│   └── PersistenceException.java
+│   └── BurgerException.java     the only exception, extends RuntimeException
 └── controller                   one controller per FXML
 resources/at/htl/burgerkonfigurator/view/*.fxml, style.css
 ```
@@ -89,7 +85,7 @@ resources/at/htl/burgerkonfigurator/view/*.fxml, style.css
 Rules:
 - Controllers only use `BurgerService`, never the repository.
 - `model` does not depend on JavaFX, service or persistence.
-- `BurgerService` gets a `BurgerRepository` in its constructor (created in `App`).
+- `BurgerService` gets a `JsonBurgerRepository` in its constructor (created in `App`).
 - `module-info.java` opens `controller` to `javafx.fxml` and `model` to `com.fasterxml.jackson.databind`.
 
 ## 5. Immutable pattern
@@ -100,25 +96,23 @@ Implemented with Java records, because a record is automatically immutable: the 
 
 Rules:
 1. The compact constructor copies lists with `List.copyOf(...)` (otherwise someone could change the list from outside) and validates the data (see below), so an invalid burger can never exist.
-2. "Changes" are methods that return a NEW burger with a new `id` and `basisId` = id of the original: `mitGemuese(Gemuese g)`, `ohneGemuese(Gemuese g)`, `mitExtra(Extra e)`, `ohneExtra(Extra e)`, `mitName(String n)`. The original stays unchanged.
+2. "Changes" are done with ONE method `abgeleitet(name, brot, patty, kaese, sauce, gemuese, extras)` that returns a NEW burger with a new `id` and `basisId` = id of the original. New burgers from scratch: `Burger.neu(...)`. The original stays unchanged. No builder class: the GUI reads its controls and calls `Burger.neu(...)` or `original.abgeleitet(...)`.
 3. `preis()` and `kalorien()` are normal methods that add up all ingredients with a stream.
-4. `BurgerBuilder` is a small mutable helper for the GUI; `build()` creates the record. `BurgerBuilder.von(Burger)` fills a builder from an existing burger ("Als Vorlage bearbeiten" creates a derived burger).
-5. Favorites are NOT stored in the burger (that would require changing it), but as `Set<UUID>` in `Daten`.
-6. `Bestellung` and `Daten` are records with copied collections too.
-7. Tests prove: changing a returned list throws `UnsupportedOperationException`, `mit...` / `ohne...` leave the original unchanged, the new burger has a new id and the correct `basisId`.
+4. Favorites are NOT stored in the burger (that would require changing it), but as `Set<UUID>` in `Daten`.
+5. `Bestellung` and `Daten` are records with copied collections too.
+6. Tests prove: changing a returned list throws `UnsupportedOperationException`, `abgeleitet(...)` leaves the original unchanged, the new burger has a new id and the correct `basisId`.
 
-Validation (throws `ValidationException` with a German message):
-- Brot and Patty must not be null (Kaese has `KEIN`, Sauce has `KEINE`)
+Validation (throws `BurgerException` with a German message):
+- Brot, Patty, Kaese and Sauce must not be null (Kaese has `KEIN`, Sauce has `KEINE`)
 - Name: 1 to 40 characters, not blank
 - At most 5 Gemuese and 5 Extras, no duplicates
 
 ## 6. Persistence
 
 - File: `<user.home>/.burger-konfigurator/daten.json`, content is the `Daten` record (Jackson writes records directly).
-- Write to a temp file first, then `Files.move(..., REPLACE_EXISTING)`, so the file is never half written.
 - File missing: start with the predefined burgers.
-- File corrupt: rename it to `daten.json.defekt`, start with the predefined burgers, the GUI shows an error message.
-- IO errors are wrapped in `PersistenceException`.
+- File corrupt or unreadable: start with the predefined burgers (no extra handling).
+- IO errors while saving are wrapped in `BurgerException`.
 
 ## 7. GUI
 
